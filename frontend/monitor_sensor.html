@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 Monitor</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>📡</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+
+            --color-primary: #1f2937;
+            --color-secondary: #4b5563;
+            --color-accent: #3b82f6;
+            --color-success: #10b981;
+            --color-warning: #f59e0b;
+            --color-error: #ef4444;
+            --color-bg-primary: #ffffff;
+            --color-bg-secondary: #f8fafc;
+            --color-bg-tertiary: #f1f5f9;
+            --color-border: #e2e8f0;
+            --color-border-light: #f1f5f9;
+            --color-text-primary: #1f2937;
+            --color-text-secondary: #6b7280;
+            --color-text-muted: #9ca3af;
+
+
+            --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+
+
+            --space-xs: 0.25rem;
+            --space-sm: 0.5rem;
+            --space-md: 1rem;
+            --space-lg: 1.5rem;
+            --space-xl: 2rem;
+            --space-2xl: 3rem;
+
+
+            --radius-sm: 0.375rem;
+            --radius-md: 0.5rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--color-bg-secondary);
+            color: var(--color-text-primary);
+            line-height: 1.5;
+            font-size: 14px;
+            min-height: 100vh;
+        }
+
+
+        .header {
+            background-color: var(--color-bg-primary);
+            border-bottom: 1px solid var(--color-border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: var(--space-md) var(--space-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 60px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            font-weight: 600;
+            font-size: 16px;
+            color: var(--color-text-primary);
+            letter-spacing: -0.025em;
+        }
+
+        .logo-icon {
+            width: 28px;
+            height: 28px;
+            background-color: var(--color-accent);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: var(--space-lg);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-sm) var(--space-md);
+            background-color: var(--color-bg-tertiary);
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--color-text-secondary);
+        }
+
+        .status-indicator.online {
+            background-color: #ecfdf5;
+            color: var(--color-success);
+        }
+
+        .status-indicator.offline {
+            background-color: #fef2f2;
+            color: var(--color-error);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--color-error);
+        }
+
+        .status-dot.online {
+            background-color: var(--color-success);
+        }
+
+        .update-info {
+            font-size: 12px;
+            color: var(--color-text-muted);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: var(--space-xl) var(--space-lg);
+        }
+
+        .main-grid {
+            display: grid;
+            gap: var(--space-xl);
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-lg);
+        }
+
+
+        .card {
+            background-color: var(--color-bg-primary);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: var(--space-lg);
+            border-bottom: 1px solid var(--color-border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+            letter-spacing: -0.025em;
+        }
+
+        .card-content {
+            padding: var(--space-lg);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-sm) var(--space-md);
+            font-size: 13px;
+            font-weight: 500;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            background-color: var(--color-bg-primary);
+            color: var(--color-text-secondary);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background-color: var(--color-bg-tertiary);
+            border-color: var(--color-accent);
+            color: var(--color-accent);
+        }
+
+        .btn-icon {
+            width: 14px;
+            height: 14px;
+        }
+
+
+        .connection-display {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            padding: var(--space-lg);
+            background-color: var(--color-bg-tertiary);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--space-lg);
+        }
+
+        .connection-display.online {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+        }
+
+        .connection-display.offline {
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+        }
+
+        .connection-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 600;
+            background-color: var(--color-error);
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .connection-icon.online {
+            background-color: var(--color-success);
+        }
+
+        .connection-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .connection-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: var(--space-xs);
+            color: var(--color-text-primary);
+        }
+
+        .connection-subtitle {
+            font-size: 13px;
+            color: var(--color-text-secondary);
+            line-height: 1.4;
+        }
+
+        .connection-note {
+            font-size: 12px;
+            color: var(--color-warning);
+            font-style: italic;
+            margin-top: var(--space-xs);
+        }
+
+
+        .components-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: var(--space-md);
+        }
+
+        .component-card {
+            padding: var(--space-md);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            text-align: center;
+            background-color: var(--color-bg-primary);
+            transition: all 0.15s ease;
+        }
+
+        .component-card.online {
+            background-color: #f0fdf4;
+            border-color: var(--color-success);
+        }
+
+        .component-card.offline {
+            background-color: #fef2f2;
+            border-color: var(--color-error);
+        }
+
+        .component-icon {
+            width: 24px;
+            height: 24px;
+            margin: 0 auto var(--space-sm);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            background-color: var(--color-bg-tertiary);
+            color: var(--color-text-secondary);
+        }
+
+        .component-card.online .component-icon {
+            background-color: var(--color-success);
+            color: white;
+        }
+
+        .component-card.offline .component-icon {
+            background-color: var(--color-error);
+            color: white;
+        }
+
+        .component-name {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: var(--space-xs);
+            color: var(--color-text-secondary);
+        }
+
+        .component-status {
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--color-text-muted);
+        }
+
+        .component-card.online .component-status {
+            color: var(--color-success);
+        }
+
+        .component-card.offline .component-status {
+            color: var(--color-error);
+        }
+
+
+        .auto-refresh {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-md);
+            background-color: var(--color-bg-tertiary);
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            color: var(--color-text-secondary);
+        }
+
+        .auto-refresh input[type="checkbox"] {
+            width: 14px;
+            height: 14px;
+            accent-color: var(--color-accent);
+        }
+
+
+        .history-card {
+            grid-column: 1 / -1;
+        }
+
+        .table-wrapper {
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .history-table th {
+            background-color: var(--color-bg-tertiary);
+            padding: var(--space-md);
+            text-align: left;
+            font-weight: 600;
+            color: var(--color-text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 11px;
+            border-bottom: 1px solid var(--color-border);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .history-table td {
+            padding: var(--space-md);
+            border-bottom: 1px solid var(--color-border-light);
+            color: var(--color-text-primary);
+        }
+
+        .history-table tr:hover {
+            background-color: var(--color-bg-tertiary);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-xs);
+            padding: var(--space-xs) var(--space-sm);
+            border-radius: var(--radius-sm);
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .status-badge.online {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .status-badge.offline {
+            background-color: #fef2f2;
+            color: #991b1b;
+        }
+
+        .component-check {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .component-check.online {
+            background-color: var(--color-success);
+            color: white;
+        }
+
+        .component-check.offline {
+            background-color: var(--color-error);
+            color: white;
+        }
+
+
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: var(--space-2xl);
+            color: var(--color-text-muted);
+            text-align: center;
+        }
+
+        .loading-spinner {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--color-border);
+            border-top: 2px solid var(--color-accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: var(--space-md);
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: var(--space-lg);
+            border-radius: var(--radius-md);
+            margin: var(--space-md) 0;
+        }
+
+        .error-message h4 {
+            font-weight: 600;
+            margin-bottom: var(--space-sm);
+        }
+
+        .no-data {
+            text-align: center;
+            padding: var(--space-2xl);
+            color: var(--color-text-muted);
+        }
+
+        .no-data-icon {
+            width: 32px;
+            height: 32px;
+            background-color: var(--color-bg-tertiary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto var(--space-md);
+            font-size: 14px;
+        }
+
+
+        @media (max-width: 1024px) {
+            .status-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .components-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: var(--space-lg) var(--space-md);
+            }
+
+            .header-inner {
+                padding: var(--space-md);
+                flex-direction: column;
+                gap: var(--space-md);
+                min-height: auto;
+            }
+
+            .header-status {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .card-header {
+                padding: var(--space-md);
+                flex-direction: column;
+                align-items: flex-start;
+                gap: var(--space-sm);
+            }
+
+            .card-content {
+                padding: var(--space-md);
+            }
+
+            .components-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: var(--space-sm);
+            }
+
+            .connection-display {
+                flex-direction: column;
+                text-align: center;
+                gap: var(--space-md);
+                padding: var(--space-md);
+            }
+
+            .history-table th,
+            .history-table td {
+                padding: var(--space-sm);
+                font-size: 12px;
+            }
+
+            .main-grid {
+                gap: var(--space-lg);
+            }
+
+            .status-grid {
+                gap: var(--space-md);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: var(--space-md) var(--space-sm);
+            }
+
+            .components-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .connection-icon {
+                width: 32px;
+                height: 32px;
+                font-size: 14px;
+            }
+
+            .main-grid {
+                gap: var(--space-md);
+            }
+
+            .card-header,
+            .card-content {
+                padding: var(--space-sm);
+            }
+
+            .component-card {
+                padding: var(--space-sm);
+            }
+
+            .component-icon {
+                width: 20px;
+                height: 20px;
+                font-size: 10px;
+            }
+        }
+
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --color-bg-primary: #1f2937;
+                --color-bg-secondary: #111827;
+                --color-bg-tertiary: #374151;
+                --color-text-primary: #f9fafb;
+                --color-text-secondary: #d1d5db;
+                --color-text-muted: #9ca3af;
+                --color-border: #374151;
+                --color-border-light: #4b5563;
+            }
+        }
+    </style>
+</head>
+<body>
+<header class="header">
+    <div class="header-inner">
+        <div class="logo">
+            <div class="logo-icon">📡</div>
+            ESP32 Monitor
+        </div>
+        <div class="header-status">
+            <div class="status-indicator" id="globalStatusIndicator">
+                <div class="status-dot" id="globalStatusDot"></div>
+                <span id="globalStatusText">Verificando...</span>
+            </div>
+            <div class="update-info">Atualização automática</div>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <div class="main-grid">
+        <div class="status-grid">
+            <!-- Status de Conexão -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Status da Conexão</h2>
+                    <button class="btn" onclick="loadCurrentStatus()" title="Atualizar">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                            <path d="M21 3v5h-5"></path>
+                            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                            <path d="M3 21v-5h5"></path>
+                        </svg>
+                        Atualizar
+                    </button>
+                </div>
+                <div class="card-content">
+                    <div class="connection-display" id="connectionDisplay">
+                        <div class="connection-icon offline">📡</div>
+                        <div class="connection-details">
+                            <div class="connection-title">Verificando...</div>
+                            <div class="connection-subtitle">Aguardando dados do sistema</div>
+                        </div>
+                    </div>
+
+                    <div class="auto-refresh">
+                        <input type="checkbox" id="autoRefresh" checked>
+                        <label for="autoRefresh">Atualização automática (10s)</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status dos Componentes -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Componentes do Sistema</h2>
+                </div>
+                <div class="card-content">
+                    <div class="components-grid" id="componentsGrid">
+                        <div class="component-card offline">
+                            <div class="component-name">Visor</div>
+                            <div class="component-status">—</div>
+                        </div>
+                        <div class="component-card offline">
+
+                            <div class="component-name">Sensor CO2</div>
+                            <div class="component-status">—</div>
+                        </div>
+                        <div class="component-card offline">
+                            <div class="component-name">Sensor Umidade/Temperatura</div>
+                            <div class="component-status">—</div>
+                        </div>
+                        <div class="component-card offline">
+                            <div class="component-name">Pluviômetro</div>
+                            <div class="component-status">—</div>
+                        </div>
+                        <div class="component-card offline">
+                            <div class="component-name">Higrômetro</div>
+                            <div class="component-status">—</div>
+                        </div>
+                        <div class="component-card offline">
+                            <div class="component-name">Sensor de Chuva</div>
+                            <div class="component-status">—</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Histórico -->
+        <div class="card history-card">
+            <div class="card-header">
+                <h2 class="card-title">Histórico de Status</h2>
+                <button class="btn" onclick="loadHistory()" title="Atualizar Histórico">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                        <path d="M21 3v5h-5"></path>
+                        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                        <path d="M3 21v-5h5"></path>
+                    </svg>
+                    Atualizar
+                </button>
+            </div>
+            <div class="card-content" style="padding: 0;">
+                <div id="historyContent">
+                    <div class="loading">
+                        <div class="loading-spinner"></div>
+                        <p>Carregando histórico...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+    const API_URL = 'https://pratico.app.br/api/status_modulo.php';
+    let refreshInterval;
+    let lastKnownStatus = null;
+    let statusHistory = [];
+    const MAX_HISTORY = 5;
+
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadCurrentStatus();
+        loadHistory();
+        setupAutoRefresh();
+    });
+
+    function setupAutoRefresh() {
+        const checkbox = document.getElementById('autoRefresh');
+
+        function startAutoRefresh() {
+            if (refreshInterval) clearInterval(refreshInterval);
+            refreshInterval = setInterval(function() {
+                if (checkbox.checked) {
+                    loadCurrentStatus();
+                }
+            }, 10000);
+        }
+
+        checkbox.addEventListener('change', function() {
+            if (this.checked) {
+                startAutoRefresh();
+            } else {
+                if (refreshInterval) {
+                    clearInterval(refreshInterval);
+                    refreshInterval = null;
+                }
+            }
+        });
+
+        if (checkbox.checked) {
+            startAutoRefresh();
+        }
+    }
+
+    function determineSmartStatus(statusData) {
+        const lastUpdate = new Date(statusData.dataHora_conexao);
+        const timeDiff = Date.now() - lastUpdate.getTime();
+
+        statusHistory.push({
+            timestamp: Date.now(),
+            lastUpdate: lastUpdate.getTime(),
+            conectado: statusData.conectado,
+            timeDiff: timeDiff
+        });
+
+        if (statusHistory.length > MAX_HISTORY) {
+            statusHistory.shift();
+        }
+
+        let isOnline;
+
+        if (timeDiff < 90000) {
+            isOnline = statusData.conectado;
+        } else if (timeDiff < 180000) {
+            if (statusHistory.length >= 3) {
+                const recentOffline = statusHistory.slice(-3).filter(function(h) {
+                    return (Date.now() - h.lastUpdate) > 90000;
+                }).length;
+
+                isOnline = recentOffline < 2 && statusData.conectado;
+            } else {
+                isOnline = statusData.conectado;
+            }
+        } else {
+            isOnline = false;
+        }
+
+        console.log('Status inteligente:', {
+            timeDiff: Math.floor(timeDiff/1000) + 's',
+            rawStatus: statusData.conectado,
+            smartStatus: isOnline,
+            historyLength: statusHistory.length,
+            reason: timeDiff < 90000 ? 'recente' :
+                timeDiff < 180000 ? 'tolerância' : 'muito antigo'
+        });
+
+        return isOnline;
+    }
+
+    function loadCurrentStatus() {
+        console.log('Carregando status de: ' + API_URL + '?ultimo=true');
+
+        fetch(API_URL + '?ultimo=true')
+            .then(function(response) {
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status + ': ' + response.statusText);
+                }
+
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    throw new Error('Resposta não é JSON. Content-Type: ' + contentType);
+                }
+
+                return response.json();
+            })
+            .then(function(data) {
+                console.log('Dados recebidos:', data);
+
+                let statusData = null;
+
+                if (data.status === 'sucesso') {
+                    if (Array.isArray(data.dados) && data.dados.length > 0) {
+                        statusData = data.dados[0];
+                    } else if (data.dados && typeof data.dados === 'object') {
+                        statusData = data.dados;
+                    }
+                }
+
+                if (statusData) {
+                    const isOnline = determineSmartStatus(statusData);
+                    lastKnownStatus = statusData;
+
+                    updateStatusDisplay(statusData, isOnline);
+                    updateGlobalStatus(isOnline);
+                } else {
+                    console.log('Nenhum dado encontrado ou formato inválido');
+                    showNoDataStatus();
+                    updateGlobalStatus(false);
+                }
+            })
+            .catch(function(error) {
+                console.error('Erro ao carregar status:', error);
+
+                if (lastKnownStatus && (error.message.includes('fetch') || error.message.includes('network'))) {
+                    console.log('Erro de rede - mantendo último status conhecido');
+                    const isOnline = determineSmartStatus(lastKnownStatus);
+                    updateStatusDisplay(lastKnownStatus, isOnline, 'Usando último status devido a erro de rede');
+                    updateGlobalStatus(isOnline);
+                } else {
+                    showErrorStatus(error.message);
+                    updateGlobalStatus(false);
+                }
+            });
+    }
+
+    function updateStatusDisplay(dados, isOnline, extraInfo) {
+        console.log('Atualizando display com dados:', dados);
+
+        if (isOnline === undefined || isOnline === null) {
+            const lastUpdate = new Date(dados.dataHora_conexao);
+            const timeDiff = Date.now() - lastUpdate.getTime();
+            isOnline = dados.conectado && timeDiff < 60000;
+        }
+
+        const connectionDisplay = document.getElementById('connectionDisplay');
+        const lastUpdate = new Date(dados.dataHora_conexao);
+        const timeDiff = Date.now() - lastUpdate.getTime();
+
+        const segundos = Math.floor(timeDiff / 1000);
+        const minutos = Math.floor(segundos / 60);
+        const horas = Math.floor(minutos / 60);
+
+        let tempoTexto;
+        if (segundos < 60) {
+            tempoTexto = segundos + ' segundos atrás';
+        } else if (minutos < 60) {
+            tempoTexto = minutos + ' minuto' + (minutos > 1 ? 's' : '') + ' atrás';
+        } else {
+            tempoTexto = horas + ' hora' + (horas > 1 ? 's' : '') + ' atrás';
+        }
+
+        let statusText = isOnline ? 'Sistema Online' : 'Sistema Offline';
+        let statusSubtext = 'Última atualização: ' + lastUpdate.toLocaleString('pt-BR') + ' (' + tempoTexto + ')';
+
+        if (timeDiff > 90000 && timeDiff < 180000 && isOnline) {
+            statusText += ' (modo tolerância)';
+        }
+
+        console.log('Status calculado:', { isOnline: isOnline, tempoTexto: tempoTexto, timeDiff: timeDiff });
+
+        connectionDisplay.className = 'connection-display' + (isOnline ? ' online' : ' offline');
+
+        let htmlContent = '<div class="connection-icon ' + (isOnline ? 'online' : 'offline') + '">' +
+            (isOnline ? '✓' : '⚠') + '</div>' +
+            '<div class="connection-details">' +
+            '<div class="connection-title">' + statusText + '</div>' +
+            '<div class="connection-subtitle">' + statusSubtext + '</div>';
+
+        if (extraInfo) {
+            htmlContent += '<div class="connection-note">' + extraInfo + '</div>';
+        }
+
+        htmlContent += '</div>';
+        connectionDisplay.innerHTML = htmlContent;
+
+        const components = [
+            { key: 'visor', name: 'Visor', icon: '🖥️'},
+            { key: 'mq135', name: 'Sensor de CO2', icon: '💨' },
+            { key: 'dht11', name: 'Sensor Umidade/Temp.', icon: '🌡️' },
+            { key: 'fd10', name: 'Pluviômetro', icon: '💧' },
+            { key: 'hl69', name: 'Higrômetro', icon: '⛰️' },
+            { key: 'hr43', name: 'Sensor de Chuva', icon: '🌨️' }
+        ];
+
+        const componentsGrid = document.getElementById('componentsGrid');
+        let componentsHTML = '';
+
+        for (let i = 0; i < components.length; i++) {
+            const component = components[i];
+            const status = dados[component.key] && isOnline;
+            componentsHTML += '<div class="component-card ' + (status ? 'online' : 'offline') + '">' +
+                '<div class="component-icon">' + component.icon + '</div>' +
+                '<div class="component-name">' + component.name + '</div>' +
+                '<div class="component-status">' + (status ? 'Online' : 'Offline') + '</div>' +
+                '</div>';
+        }
+
+        componentsGrid.innerHTML = componentsHTML;
+        console.log('Display atualizado com sucesso');
+    }
+
+    function updateGlobalStatus(isOnline) {
+        const dot = document.getElementById('globalStatusDot');
+        const text = document.getElementById('globalStatusText');
+        const indicator = document.getElementById('globalStatusIndicator');
+
+        if (isOnline) {
+            dot.classList.add('online');
+            indicator.classList.remove('offline');
+            indicator.classList.add('online');
+            text.textContent = 'Sistema Online';
+        } else {
+            dot.classList.remove('online');
+            indicator.classList.remove('online');
+            indicator.classList.add('offline');
+            text.textContent = 'Sistema Offline';
+        }
+    }
+
+    function showNoDataStatus() {
+        document.getElementById('connectionDisplay').innerHTML =
+            '<div class="connection-icon offline">⚠</div>' +
+            '<div class="connection-details">' +
+            '<div class="connection-title">Sem Dados</div>' +
+            '<div class="connection-subtitle">Nenhum registro encontrado no sistema</div>' +
+            '</div>';
+
+        document.getElementById('componentsGrid').innerHTML =
+            '<div class="no-data" style="grid-column: 1 / -1;">' +
+            '<div class="no-data-icon">📡</div>' +
+            '<p>Aguardando dados dos componentes...</p>' +
+            '</div>';
+    }
+
+    function showErrorStatus(errorMessage) {
+        if (!errorMessage) errorMessage = 'Erro desconhecido';
+        document.getElementById('connectionDisplay').innerHTML =
+            '<div class="connection-icon offline">❌</div>' +
+            '<div class="connection-details">' +
+            '<div class="connection-title">Erro de Conexão</div>' +
+            '<div class="connection-subtitle">' + errorMessage + '</div>' +
+            '</div>';
+    }
+
+    function loadHistory() {
+        console.log('Carregando histórico de: ' + API_URL + '?limite=20');
+
+        fetch(API_URL + '?limite=20')
+            .then(function(response) {
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status + ': ' + response.statusText);
+                }
+
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    throw new Error('Resposta não é JSON. Content-Type: ' + contentType);
+                }
+
+                return response.json();
+            })
+            .then(function(data) {
+                console.log('Histórico recebido:', data);
+
+                if (data.status === 'sucesso' && Array.isArray(data.dados) && data.dados.length > 0) {
+                    displayHistory(data.dados);
+                } else {
+                    console.log('Nenhum histórico encontrado');
+                    showNoHistoryData();
+                }
+            })
+            .catch(function(error) {
+                console.error('Erro ao carregar histórico:', error);
+                showHistoryError(error.message);
+            });
+    }
+
+    function displayHistory(dados) {
+        const historyContent = document.getElementById('historyContent');
+
+        let tableHTML = '<div class="table-wrapper">' +
+            '<div class="table-container">' +
+            '<table class="history-table">' +
+            '<thead>' +
+            '<tr>' +
+            '<th>Data/Hora</th>' +
+            '<th>Status</th>' +
+            '<th>Tempo</th>' +
+            '<th>Visor</th>' +
+            '<th>MQ135</th>' +
+            '<th>DHT11</th>' +
+            '<th>FD10</th>' +
+            '<th>HL69</th>' +
+            '<th>HR43</th>' +
+            '</tr>' +
+            '</thead>' +
+            '<tbody>';
+
+        for (let i = 0; i < dados.length; i++) {
+            const registro = dados[i];
+            const lastUpdate = new Date(registro.dataHora_conexao);
+            const timeDiff = Date.now() - lastUpdate.getTime();
+            const isOnline = registro.conectado && timeDiff < 60000;
+
+            const segundos = Math.floor(timeDiff / 1000);
+            const minutos = Math.floor(segundos / 60);
+            const horas = Math.floor(minutos / 60);
+            const dias = Math.floor(horas / 24);
+
+            let tempoTexto;
+            if (segundos < 60) {
+                tempoTexto = segundos + 's';
+            } else if (minutos < 60) {
+                tempoTexto = minutos + 'm';
+            } else if (horas < 24) {
+                tempoTexto = horas + 'h';
+            } else {
+                tempoTexto = dias + 'd';
+            }
+
+            tableHTML += '<tr>' +
+                '<td>' + lastUpdate.toLocaleString('pt-BR') + '</td>' +
+                '<td><span class="status-badge ' + (isOnline ? 'online' : 'offline') + '">' +
+                (isOnline ? '✓ Online' : '✗ Offline') + '</span></td>' +
+                '<td><small>' + tempoTexto + '</small></td>' +
+                '<td><span class="component-check ' + (registro.visor ? 'online' : 'offline') + '">' +
+                (registro.visor ? '✓' : '✗') + '</span></td>' +
+                '<td><span class="component-check ' + (registro.mq135 ? 'online' : 'offline') + '">' +
+                (registro.mq135 ? '✓' : '✗') + '</span></td>' +
+                '<td><span class="component-check ' + (registro.dht11 ? 'online' : 'offline') + '">' +
+                (registro.dht11 ? '✓' : '✗') + '</span></td>' +
+                '<td><span class="component-check ' + (registro.fd10 ? 'online' : 'offline') + '">' +
+                (registro.fd10 ? '✓' : '✗') + '</span></td>' +
+                '<td><span class="component-check ' + (registro.hl69 ? 'online' : 'offline') + '">' +
+                (registro.hl69 ? '✓' : '✗') + '</span></td>' +
+                '<td><span class="component-check ' + (registro.hr43 ? 'online' : 'offline') + '">' +
+                (registro.hr43 ? '✓' : '✗') + '</span></td>' +
+                '</tr>';
+        }
+
+        tableHTML += '</tbody></table></div></div>';
+        historyContent.innerHTML = tableHTML;
+    }
+
+    function showNoHistoryData() {
+        document.getElementById('historyContent').innerHTML =
+            '<div class="no-data">' +
+            '<div class="no-data-icon">📊</div>' +
+            '<h4>Nenhum registro encontrado</h4>' +
+            '<p>O histórico aparecerá aqui quando houver dados disponíveis.</p>' +
+            '</div>';
+    }
+
+    function showHistoryError(errorMessage) {
+        if (!errorMessage) errorMessage = 'Erro desconhecido';
+        document.getElementById('historyContent').innerHTML =
+            '<div class="error-message">' +
+            '<h4>Erro ao carregar histórico</h4>' +
+            '<p>' + errorMessage + '</p>' +
+            '<button class="btn" onclick="loadHistory()" style="margin-top: var(--space-md);">' +
+            '<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+            '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>' +
+            '<path d="M21 3v5h-5"></path>' +
+            '<path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>' +
+            '<path d="M3 21v-5h5"></path>' +
+            '</svg>' +
+            'Tentar Novamente' +
+            '</button>' +
+            '</div>';
+    }
+</script>
+</body>
+</html>

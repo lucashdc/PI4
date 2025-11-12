@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estação Meteorológica - Dashboard</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🌡️</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --color-primary: #1f2937;
+            --color-secondary: #4b5563;
+            --color-accent: #3b82f6;
+            --color-success: #10b981;
+            --color-warning: #f59e0b;
+            --color-error: #ef4444;
+            --color-bg-primary: #ffffff;
+            --color-bg-secondary: #f8fafc;
+            --color-bg-tertiary: #f1f5f9;
+            --color-border: #e2e8f0;
+            --color-border-light: #f1f5f9;
+            --color-text-primary: #1f2937;
+            --color-text-secondary: #6b7280;
+            --color-text-muted: #9ca3af;
+            --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --space-xs: 0.25rem;
+            --space-sm: 0.5rem;
+            --space-md: 1rem;
+            --space-lg: 1.5rem;
+            --space-xl: 2rem;
+            --space-2xl: 3rem;
+            --radius-sm: 0.375rem;
+            --radius-md: 0.5rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--color-bg-secondary);
+            color: var(--color-text-primary);
+            line-height: 1.5;
+            font-size: 14px;
+            min-height: 100vh;
+        }
+
+        .header {
+            background-color: var(--color-bg-primary);
+            border-bottom: 1px solid var(--color-border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: var(--space-md) var(--space-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 60px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            font-weight: 600;
+            font-size: 16px;
+            color: var(--color-text-primary);
+            letter-spacing: -0.025em;
+        }
+
+        .logo-icon {
+            width: 28px;
+            height: 28px;
+            background-color: var(--color-accent);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-sm) var(--space-md);
+            font-size: 13px;
+            font-weight: 500;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            background-color: var(--color-bg-primary);
+            color: var(--color-text-secondary);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background-color: var(--color-bg-tertiary);
+            border-color: var(--color-accent);
+            color: var(--color-accent);
+        }
+
+        .btn-icon {
+            width: 14px;
+            height: 14px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: var(--space-xl) var(--space-lg);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: var(--space-lg);
+            margin-bottom: var(--space-xl);
+        }
+
+        .metric-card {
+            background-color: var(--color-bg-primary);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .metric-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            margin-bottom: var(--space-md);
+        }
+
+        .metric-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            background-color: var(--color-bg-tertiary);
+        }
+
+        .metric-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--color-text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--color-text-primary);
+            margin-bottom: var(--space-sm);
+            letter-spacing: -0.025em;
+        }
+
+        .metric-status {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-xs);
+            padding: var(--space-xs) var(--space-sm);
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-status.excellent {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .metric-status.good {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+
+        .metric-status.warning {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .metric-status.danger {
+            background-color: #fef2f2;
+            color: #991b1b;
+        }
+
+        .metric-status.info {
+            background-color: var(--color-bg-tertiary);
+            color: var(--color-text-secondary);
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: currentColor;
+        }
+
+        .stats-section {
+            background-color: var(--color-bg-primary);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .stats-header {
+            margin-bottom: var(--space-lg);
+        }
+
+        .stats-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+            margin-bottom: var(--space-sm);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-lg);
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: var(--space-md);
+            border: 1px solid var(--color-border-light);
+            border-radius: var(--radius-md);
+            background-color: var(--color-bg-tertiary);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: var(--space-xs);
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: var(--space-2xl);
+            color: var(--color-text-muted);
+            text-align: center;
+        }
+
+        .loading-spinner {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--color-border);
+            border-top: 2px solid var(--color-accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: var(--space-md);
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: var(--space-lg);
+            border-radius: var(--radius-md);
+            margin: var(--space-md) 0;
+            text-align: center;
+        }
+
+        .error-message h4 {
+            font-weight: 600;
+            margin-bottom: var(--space-sm);
+        }
+
+        .last-update {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            margin-top: var(--space-lg);
+            padding: var(--space-md);
+            background-color: var(--color-bg-tertiary);
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            color: var(--color-text-secondary);
+        }
+
+        .auto-refresh {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            font-size: 13px;
+            color: var(--color-text-secondary);
+        }
+
+        .auto-refresh input[type="checkbox"] {
+            width: 14px;
+            height: 14px;
+            accent-color: var(--color-accent);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: var(--space-lg) var(--space-md);
+            }
+
+            .header-inner {
+                padding: var(--space-md);
+                flex-direction: column;
+                gap: var(--space-md);
+                min-height: auto;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+                gap: var(--space-md);
+            }
+
+            .metric-value {
+                font-size: 28px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: var(--space-md) var(--space-sm);
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<header class="header">
+    <div class="header-inner">
+        <div class="logo">
+            <div class="logo-icon">🌡️</div>
+            Estação Meteorológica
+        </div>
+        <div class="header-actions">
+            <div class="auto-refresh">
+                <input type="checkbox" id="autoRefresh" checked>
+                <label for="autoRefresh">Atualização automática</label>
+            </div>
+            <button class="btn" onclick="carregarDados()" title="Atualizar dados">
+                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                    <path d="M21 3v5h-5"></path>
+                    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                    <path d="M3 21v-5h5"></path>
+                </svg>
+                Atualizar
+            </button>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <div id="loading" class="loading">
+        <div class="loading-spinner"></div>
+        <p>Carregando dados dos sensores...</p>
+    </div>
+
+    <div id="content" style="display: none;">
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-icon">🌡️</div>
+                    <div class="metric-title">Temperatura</div>
+                </div>
+                <div class="metric-value" id="temperatura">--°C</div>
+                <div id="temp-status" class="metric-status info">
+                    <div class="status-dot"></div>
+                    Carregando...
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-icon">💧</div>
+                    <div class="metric-title">Umidade</div>
+                </div>
+                <div class="metric-value" id="umidade">--%</div>
+                <div id="umid-status" class="metric-status info">
+                    <div class="status-dot"></div>
+                    Carregando...
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-icon">🌬️</div>
+                    <div class="metric-title">CO2</div>
+                </div>
+                <div class="metric-value" id="co2">-- ppm</div>
+                <div id="co2-status" class="metric-status info">
+                    <div class="status-dot"></div>
+                    Carregando...
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-icon">🌧️</div>
+                    <div class="metric-title">Pluviômetro</div>
+                </div>
+                <div class="metric-value" id="pluviometro">-- mm</div>
+                <div id="pluv-status" class="metric-status info">
+                    <div class="status-dot"></div>
+                    Carregando...
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-icon">🌱</div>
+                    <div class="metric-title">Higrômetro</div>
+                </div>
+                <div class="metric-value" id="higrometro">--%</div>
+                <div id="higr-status" class="metric-status info">
+                    <div class="status-dot"></div>
+                    Carregando...
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-header">
+                    <div class="metric-icon">☔</div>
+                    <div class="metric-title">Chuva</div>
+                </div>
+                <div class="metric-value" id="chuva">--</div>
+                <div id="chuva-status" class="metric-status info">
+                    <div class="status-dot"></div>
+                    Carregando...
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <div class="stats-header">
+                <h3 class="stats-title">Estatísticas do Sistema</h3>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-label">Total de Registros</div>
+                    <div class="stat-value" id="total-registros">--</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Temp. Média</div>
+                    <div class="stat-value" id="temp-media">--°C</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Umidade Média</div>
+                    <div class="stat-value" id="umid-media">--%</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Detecções de Chuva</div>
+                    <div class="stat-value" id="chuva-count">--</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="last-update">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12,6 12,12 16,14"></polyline>
+            </svg>
+            <span id="last-update">Última atualização: --</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = 'https://pratico.app.br/api/api.php';
+    let refreshInterval;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        carregarDados();
+        setupAutoRefresh();
+    });
+
+    function setupAutoRefresh() {
+        const checkbox = document.getElementById('autoRefresh');
+
+        function startAutoRefresh() {
+            if (refreshInterval) clearInterval(refreshInterval);
+            refreshInterval = setInterval(function() {
+                if (checkbox.checked) {
+                    carregarDados();
+                }
+            }, 30000);
+        }
+
+        checkbox.addEventListener('change', function() {
+            if (this.checked) {
+                startAutoRefresh();
+            } else {
+                if (refreshInterval) {
+                    clearInterval(refreshInterval);
+                    refreshInterval = null;
+                }
+            }
+        });
+
+        if (checkbox.checked) {
+            startAutoRefresh();
+        }
+    }
+
+    async function carregarDados() {
+        try {
+            console.log('Carregando últimos dados e estatísticas históricas...');
+
+            // Usando Promise.all para buscar o último dado e as estatísticas em paralelo
+            const [responseUltimo, responseStats] = await Promise.all([
+                fetch(API_URL + '?ultimo=true'), // Último registro para as métricas principais
+                fetch(API_URL + '?limite=1000') // Máximo de 1000 registros para estatísticas
+            ]);
+
+            const dataUltimo = await responseUltimo.json();
+            const dataStats = await responseStats.json();
+
+            console.log('Último dado recebido:', dataUltimo);
+            console.log('Estatísticas recebidas:', dataStats);
+
+            const dadosRecentes = dataUltimo.dados;
+            const estatisticasHistoricas = dataStats.estatisticas;
+
+
+            if (dataUltimo.status === 'sucesso' && dadosRecentes) {
+                // Atualiza as métricas principais (apenas com o último registro)
+                atualizarMetricas(dadosRecentes);
+
+                // Atualiza as estatísticas (com base no limite de 1000 registros)
+                if (estatisticasHistoricas) {
+                    atualizarEstatisticas(estatisticasHistoricas);
+                }
+
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('content').style.display = 'block';
+
+                // Última atualização
+                document.getElementById('last-update').textContent =
+                    'Última atualização: ' + new Date().toLocaleString('pt-BR');
+            } else if (dataStats.status === 'sucesso' && estatisticasHistoricas) {
+                // Cenário alternativo: Se não houver dado recente, mas as estatísticas vierem
+                atualizarEstatisticas(estatisticasHistoricas);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('content').style.display = 'block';
+            } else {
+                throw new Error('Nenhum dado encontrado');
+            }
+
+        } catch (error) {
+            console.error('Erro ao carregar dados:', error);
+            mostrarErro('Erro ao carregar dados. Verifique a URL e a conexão.');
+        }
+    }
+
+    // Função separada para atualizar as métricas principais (último dado)
+    function atualizarMetricas(dados) {
+        // Temperatura
+        document.getElementById('temperatura').textContent =
+            dados.temperatura ? dados.temperatura + '°C' : '--°C';
+
+        updateStatus('temp-status', dados.temperatura, [
+            { max: 18, class: 'info', text: 'Frio' },
+            { max: 25, class: 'good', text: 'Agradável' },
+            { max: 35, class: 'warning', text: 'Quente' },
+            { max: Infinity, class: 'danger', text: 'Muito Quente' }
+        ]);
+
+        // Umidade
+        document.getElementById('umidade').textContent =
+            dados.umidade ? dados.umidade + '%' : '--%';
+
+        updateStatus('umid-status', dados.umidade, [
+            { max: 30, class: 'warning', text: 'Seco' },
+            { max: 70, class: 'good', text: 'Ideal' },
+            { max: Infinity, class: 'info', text: 'Úmido' }
+        ]);
+
+        // CO2
+        document.getElementById('co2').textContent =
+            dados.co2 ? dados.co2 + ' ppm' : '-- ppm';
+
+        updateStatus('co2-status', dados.co2, [
+            { max: 500, class: 'excellent', text: 'Excelente' },
+            { max: 1000, class: 'good', text: 'Boa' },
+            { max: 2000, class: 'warning', text: 'Regular' },
+            { max: Infinity, class: 'danger', text: 'Ruim' }
+        ]);
+
+        // Pluviômetro
+        document.getElementById('pluviometro').textContent =
+            dados.pluviometro ? dados.pluviometro + ' mm' : '-- mm';
+
+        updateStatus('pluv-status', dados.pluviometro, [
+            { max: 0.1, class: 'good', text: 'Sem chuva' },
+            { max: 5, class: 'info', text: 'Chuva leve' },
+            { max: 25, class: 'warning', text: 'Chuva moderada' },
+            { max: Infinity, class: 'danger', text: 'Chuva forte' }
+        ]);
+
+        // Higrômetro
+        document.getElementById('higrometro').textContent =
+            dados.higrometro ? dados.higrometro + '%' : '--%';
+
+        updateStatus('higr-status', dados.higrometro, [
+            { max: 25, class: 'danger', text: 'Muito seco' },
+            { max: 50, class: 'warning', text: 'Seco' },
+            { max: 75, class: 'good', text: 'Úmido' },
+            { max: Infinity, class: 'info', text: 'Muito úmido' }
+        ]);
+
+        // Chuva
+        document.getElementById('chuva').textContent =
+            dados.chuva == 1 ? 'SIM' : 'NÃO';
+
+        const chuvaStatus = document.getElementById('chuva-status');
+        if (dados.chuva == 1) {
+            chuvaStatus.className = 'metric-status info';
+            chuvaStatus.innerHTML = '<div class="status-dot"></div>Chovendo';
+        } else {
+            chuvaStatus.className = 'metric-status good';
+            chuvaStatus.innerHTML = '<div class="status-dot"></div>Sem chuva';
+        }
+    }
+
+    // Nova função para atualizar as estatísticas (dados históricos)
+    function atualizarEstatisticas(stats) {
+        // Estatísticas
+        document.getElementById('total-registros').textContent =
+            stats.total_registros || '--';
+        document.getElementById('temp-media').textContent =
+            stats.temperatura ? stats.temperatura.media + '°C' : '--°C';
+        document.getElementById('umid-media').textContent =
+            stats.umidade ? stats.umidade.media + '%' : '--%';
+        document.getElementById('chuva-count').textContent =
+            stats.chuva_detectada || '--';
+    }
+
+
+    function updateStatus(elementId, value, ranges) {
+        const element = document.getElementById(elementId);
+        if (value !== null && value !== undefined) {
+            for (let range of ranges) {
+                if (value <= range.max) {
+                    element.className = `metric-status ${range.class}`;
+                    element.innerHTML = `<div class="status-dot"></div>${range.text}`;
+                    break;
+                }
+            }
+        } else {
+            element.className = 'metric-status info';
+            element.innerHTML = '<div class="status-dot"></div>Sem dados';
+        }
+    }
+
+    function mostrarErro(mensagem) {
+        const loading = document.getElementById('loading');
+        loading.innerHTML = `
+                <div class="error-message">
+                    <h4>Erro de Conexão</h4>
+                    <p>${mensagem}</p>
+                    <button class="btn" onclick="carregarDados()" style="margin-top: var(--space-md);">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                            <path d="M21 3v5h-5"></path>
+                            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                            <path d="M3 21v-5h5"></path>
+                        </svg>
+                        Tentar Novamente
+                    </button>
+                </div>
+            `;
+    }
+</script>
